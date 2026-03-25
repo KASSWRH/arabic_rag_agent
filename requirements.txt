@@ -1,0 +1,39 @@
+fastapi==0.104.1
+uvicorn==0.24.0
+pydantic==2.5.0
+python-dotenv==1.0.0
+
+# LLM & Embeddings
+anthropic==0.7.1
+sentence-transformers==2.2.2
+torch==2.1.1
+transformers==4.36.0
+
+# Vector DB
+pinecone-client==3.0.2
+langchain==0.1.1
+langchain-community==0.0.10
+
+# Arabic NLP
+camel-tools==1.5.3
+pyarabic==0.6.15
+
+# Data Processing
+pandas==2.1.4
+numpy==1.26.2
+
+# Web & HTTP
+aiohttp==3.9.1
+requests==2.31.0
+
+# Testing & Monitoring
+pytest==7.4.3
+pytest-asyncio==0.21.1
+
+# Development
+black==23.12.0
+flake8==6.1.0
+mypy==1.7.1
+
+# Logging
+python-json-logger==2.0.7
