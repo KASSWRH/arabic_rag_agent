@@ -1,7 +1,7 @@
 """
 Configuration module for Arabic RAG Agent system
 """
-from pydantic_settings import BaseSettings
+from pydantic_settings import BaseSettings, SettingsConfigDict
 from typing import Optional
 import logging
 
@@ -22,9 +22,13 @@ class Settings(BaseSettings):
     embedding_dimension: int = 1024
     
     # LLM Configuration
-    llm_model: str = "claude-3-sonnet-20240229"
-    llm_temperature: float = 0.7
-    llm_max_tokens: int = 2048
+    # Any current Claude model ID works here (override with LLM_MODEL).
+    # Current models think adaptively and reject sampling parameters such as
+    # temperature, so the agent no longer sends one.
+    llm_model: str = "claude-opus-5-5"
+    llm_max_tokens: int = 16000
+    # If the model declines a request, let the API retry it on a fallback model.
+    llm_refusal_fallback: bool = True
     
     # Server Configuration
     host: str = "0.0.0.0"
@@ -38,9 +42,8 @@ class Settings(BaseSettings):
     top_k_retrieval: int = 5  # عدد الوثائق المسترجعة
     relevance_threshold: float = 0.7  # حد أدنى للملاءمة
     
-    class Config:
-        env_file = ".env"
-        case_sensitive = False
+    # extra="ignore" keeps older .env files (e.g. with LLM_TEMPERATURE) working
+    model_config = SettingsConfigDict(env_file=".env", case_sensitive=False, extra="ignore")
 
 
 # Initialize settings

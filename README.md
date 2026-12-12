@@ -1,5 +1,23 @@
 # نظام RAG عربي متقدم مع Agentic Reasoning 🚀
 
+> **English summary**
+>
+> Arabic RAG Agent is a retrieval-augmented question-answering API for Arabic documents.
+> A Claude agent decides for each question whether to answer directly or to call a
+> `search_knowledge_base` tool, which embeds the query with
+> `intfloat/multilingual-e5-large-instruct` and searches a Pinecone index
+> (with an in-memory fallback when Pinecone isn't configured). Answers cite the
+> retrieved sources. The service is a FastAPI app with `/api/query`, `/api/index`,
+> `/api/search`, `/api/info` and `/health` endpoints, and ships with a Dockerfile and CI.
+>
+> **Quick start:** `git clone https://github.com/KASSWRH/arabic_rag_agent.git`, then
+> `pip install -r requirements.txt`, copy `.env.example` to `.env` with your Anthropic and
+> Pinecone keys, and run `python main.py`. The Claude model is set by `LLM_MODEL`
+> (default `claude-opus-5-5`). Run the tests with
+> `pip install -r requirements-dev.txt && pytest` (no API keys needed).
+>
+> The documentation below is in Arabic.
+
 ## 📋 لمحة عن المشروع
 
 نظام **استرجاع المعلومات الذكي** (RAG - Retrieval-Augmented Generation) متقدم يجمع بين:
@@ -7,7 +25,7 @@
 - 🧠 **Agentic Reasoning**: نظام ذكي يقرر متى يبحث ومتى يجيب مباشرة
 - 🔍 **البحث الدلالي**: استخدام embeddings متقدمة للعربية
 - 📚 **قاعدة معارف**: Pinecone vector database للفهرسة السريعة
-- 🤖 **LLM متقدم**: Claude 3 Sonnet مع tool use
+- 🤖 **LLM متقدم**: Claude (افتراضياً `claude-opus-5-5`، قابل للتغيير عبر `LLM_MODEL`) مع tool use
 - ⚡ **API REST**: FastAPI للتكامل السريع
 
 ## 🎯 المميزات الرئيسية
@@ -90,7 +108,7 @@ Agent يستخدم الأدوات الآتية:
 
 1. **استنساخ المشروع**
 ```bash
-git clone <repo-url>
+git clone https://github.com/KASSWRH/arabic_rag_agent.git
 cd arabic_rag_agent
 ```
 
@@ -259,13 +277,10 @@ docker run -p 8000:8000 \
 ## 🧪 الاختبار
 
 ### اختبارات الوحدة
+الاختبارات تستخدم بدائل وهمية لـ Claude وPinecone، فلا تحتاج مفاتيح API:
 ```bash
+pip install -r requirements-dev.txt
 pytest tests/ -v
-```
-
-### اختبارات الأداء
-```bash
-python benchmarks/run_benchmarks.py
 ```
 
 ---
@@ -337,9 +352,7 @@ RAGConfig.SYSTEM_PROMPT = """أنت متخصص في...
 
 ## 📞 التواصل والدعم
 
-- 📧 البريد الإلكتروني: support@example.com
-- 🐛 بلاغ عن الأخطاء: [Issues](https://github.com/...)
-- 💬 النقاش: [Discussions](https://github.com/...)
+- 🐛 بلاغ عن الأخطاء: [Issues](https://github.com/KASSWRH/arabic_rag_agent/issues)
 
 ---
 
@@ -353,5 +366,5 @@ RAGConfig.SYSTEM_PROMPT = """أنت متخصص في...
 
 ---
 
-**آخر تحديث**: ديسمبر 2024
+**آخر تحديث**: ديسمبر 2026
 **الإصدار**: 1.0.0 🎉
