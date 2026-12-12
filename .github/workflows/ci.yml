@@ -15,18 +15,18 @@ jobs:
         python-version: ['3.10', '3.11']
     
     steps:
-    - uses: actions/checkout@v3
+    - uses: actions/checkout@v4
     
     - name: Set up Python ${{ matrix.python-version }}
-      uses: actions/setup-python@v4
+      uses: actions/setup-python@v5
       with:
         python-version: ${{ matrix.python-version }}
     
     - name: Install dependencies
       run: |
         python -m pip install --upgrade pip
-        pip install -r requirements.txt
-        pip install pytest pytest-cov
+        # CPU-only PyTorch keeps the CI install small
+        pip install --extra-index-url https://download.pytorch.org/whl/cpu -r requirements.txt -r requirements-dev.txt
     
     - name: Lint with flake8
       run: |
@@ -38,6 +38,10 @@ jobs:
         mypy . --ignore-missing-imports || true
     
     - name: Run tests
+      # Tests use fakes for Claude and Pinecone, so no real API keys are needed
+      env:
+        ANTHROPIC_API_KEY: test-key
+        PINECONE_API_KEY: test-key
       run: |
         pytest tests/ -v --cov=. --cov-report=xml
     
@@ -53,7 +57,7 @@ jobs:
     runs-on: ubuntu-latest
     
     steps:
-    - uses: actions/checkout@v3
+    - uses: actions/checkout@v4
     
     - name: Build Docker image
       run: |
@@ -61,4 +65,4 @@ jobs:
     
     - name: Run container
       run: |
-        docker run --rm arabic-rag-agent:latest python -c "import main; print('Build successful')"
+        docker run --rm -e ANTHROPIC_API_KEY=test-key -e PINECONE_API_KEY=test-key arabic-rag-agent:latest python -c "import main; print('Build successful')"

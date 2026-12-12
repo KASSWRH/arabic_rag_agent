@@ -66,8 +66,28 @@ class ArabicRAGAgent:
         self.client = anthropic.Anthropic(api_key=settings.anthropic_api_key)
         self.retriever = get_retriever()
         self.model = settings.llm_model
-        self.temperature = settings.llm_temperature
         logger.info(f"Initialized ArabicRAGAgent with model: {self.model}")
+
+    def _create_message(self, **kwargs: Any) -> Any:
+        """
+        استدعاء Claude Messages API
+
+        إذا كان LLM_REFUSAL_FALLBACK مفعلاً، تعيد الـ API تشغيل الطلب على نموذج بديل
+        عندما يرفض النموذج الأساسي الطلب.
+        """
+        if settings.llm_refusal_fallback:
+            return self.client.beta.messages.create(
+                model=self.model,
+                max_tokens=settings.llm_max_tokens,
+                betas=["server-side-fallback-2026-07-01"],
+                fallbacks="default",
+                **kwargs
+            )
+        return self.client.messages.create(
+            model=self.model,
+            max_tokens=settings.llm_max_tokens,
+            **kwargs
+        )
     
     async def process_query(self, query: str) -> AgentResponse:
         """
@@ -100,10 +120,7 @@ class ArabicRAGAgent:
         
         try:
             # استدعاء Claude مع القدرة على استخدام الأدوات
-            response = self.client.messages.create(
-                model=self.model,
-                max_tokens=settings.llm_max_tokens,
-                temperature=self.temperature,
+            response = self._create_message(
                 system=RAGConfig.SYSTEM_PROMPT,
                 tools=tools,
                 messages=messages
@@ -141,6 +158,10 @@ class ArabicRAGAgent:
         Returns:
             AgentResponse منسقة
         """
+        # النموذج رفض الطلب (حتى بعد النموذج البديل إن وُجد)
+        if getattr(response, "stop_reason", None) == "refusal":
+            return self._refusal_response()
+
         # فحص محتوى الاستجابة
         tool_calls_made = []
         sources = []
@@ -186,6 +207,20 @@ class ArabicRAGAgent:
             reasoning="تم الإجابة بناءً على المعرفة الأساسية"
         )
     
+    @staticmethod
+    def _refusal_response(
+        sources: Optional[List[Document]] = None,
+        tool_calls: Optional[List[Dict[str, Any]]] = None
+    ) -> AgentResponse:
+        """استجابة موحدة عندما يرفض النموذج الإجابة"""
+        return AgentResponse(
+            decision=AgentDecision.SEARCH_KNOWLEDGE_BASE if tool_calls else AgentDecision.DIRECT_ANSWER,
+            answer="عذراً، لا أستطيع الإجابة على هذا السؤال.",
+            sources=sources or [],
+            tool_calls=tool_calls or [],
+            reasoning="رفض النموذج الطلب (stop_reason=refusal)"
+        )
+
     async def _execute_search(self, query: str, num_results: int = 5) -> List[Document]:
         """
         تنفيذ عملية البحث
@@ -244,14 +279,14 @@ class ArabicRAGAgent:
 3. إذا كانت المستندات غير كافية، قل ذلك صراحة"""
         
         try:
-            response = self.client.messages.create(
-                model=self.model,
-                max_tokens=settings.llm_max_tokens,
-                temperature=self.temperature,
+            response = self._create_message(
                 messages=[
                     {"role": "user", "content": final_prompt}
                 ]
             )
+
+            if getattr(response, "stop_reason", None) == "refusal":
+                return self._refusal_response(sources=sources, tool_calls=tool_calls)
             
             answer_text = ""
             for block in response.content:
